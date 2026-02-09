@@ -1,0 +1,296 @@
+{% extends "templates/base.html" %}
+
+{% block title %}ADFRS - Upload Log File{% endblock %}
+
+{% block css %}
+<style>
+    .upload-area {
+        border: 3px dashed #dee2e6;
+        border-radius: 15px;
+        padding: 60px 20px;
+        text-align: center;
+        transition: all 0.3s ease;
+        background-color: #f8f9fa;
+        cursor: pointer;
+    }
+    .upload-area:hover, .upload-area.dragover {
+        border-color: #0d6efd;
+        background-color: #e7f1ff;
+    }
+    .upload-icon {
+        font-size: 4rem;
+        color: #6c757d;
+    }
+    .format-badge {
+        font-size: 0.75rem;
+        padding: 0.25rem 0.5rem;
+    }
+    .progress-container {
+        display: none;
+    }
+    .progress-container.active {
+        display: block;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">Upload Log File for Analysis</h4>
+                </div>
+                <div class="card-body">
+                    <form id="uploadForm" enctype="multipart/form-data">
+                        <div class="upload-area" id="dropZone">
+                            <i class="bi bi-cloud-upload upload-icon"></i>
+                            <h4 class="mt-3">Drag & Drop your log file here</h4>
+                            <p class="text-muted">or click to browse</p>
+                            <input type="file" id="fileInput" name="file" accept=".csv,.json,.txt,.log" hidden>
+                            <button type="button" class="btn btn-primary" onclick="document.getElementById('fileInput').click()">
+                                <i class="bi bi-folder2-open"></i> Browse Files
+                            </button>
+                            <p class="text-muted mt-3 mb-0">
+                                <small>Supported formats: CSV, JSON, TXT, LOG</small>
+                            </p>
+                        </div>
+
+                        <div class="progress-container mt-4" id="progressContainer">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span id="fileName">filename.log</span>
+                                <span id="progressPercent">0%</span>
+                            </div>
+                            <div class="progress">
+                                <div class="progress-bar progress-bar-striped progress-bar-animated"
+                                     role="progressbar"
+                                     id="progressBar"
+                                     style="width: 0%"></div>
+                            </div>
+                            <p class="text-muted mt-2 small mb-0" id="uploadStatus">Uploading...</p>
+                        </div>
+                    </form>
+
+                    <hr>
+
+                    <!-- File Format Information -->
+                    <h6 class="mb-3">Supported Log Formats</h6>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <div class="card h-100">
+                                <div class="card-body">
+                                    <div class="d-flex align-items-center mb-2">
+                                        <span class="badge bg-primary format-badge me-2">CSV</span>
+                                        <h6 class="mb-0">Comma Separated Values</h6>
+                                    </div>
+                                    <p class="small text-muted mb-0">
+                                        Structured log data with columns. Supports headers like:
+                                        timestamp, event_id, user, ip, event_type, description
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="card h-100">
+                                <div class="card-body">
+                                    <div class="d-flex align-items-center mb-2">
+                                        <span class="badge bg-success format-badge me-2">JSON</span>
+                                        <h6 class="mb-0">JavaScript Object Notation</h6>
+                                    </div>
+                                    <p class="small text-muted mb-0">
+                                        JSON array of log objects. Supports JSONL (newline-delimited JSON).
+                                        Common keys: timestamp, user, source_ip, event_type
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="card h-100">
+                                <div class="card-body">
+                                    <div class="d-flex align-items-center mb-2">
+                                        <span class="badge bg-info format-badge me-2">TXT</span>
+                                        <h6 class="mb-0">Plain Text Logs</h6>
+                                    </div>
+                                    <p class="small text-muted mb-0">
+                                        System logs, application logs. Supports common formats:
+                                        Apache, Nginx, Syslog, Windows Event Log, SSH auth logs
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="card h-100">
+                                <div class="card-body">
+                                    <div class="d-flex align-items-center mb-2">
+                                        <span class="badge bg-secondary format-badge me-2">LOG</span>
+                                        <h6 class="mb-0">Generic Log Files</h6>
+                                    </div>
+                                    <p class="small text-muted mb-0">
+                                        Any plain text log file. Auto-detects patterns for
+                                        timestamps, IPs, usernames, and events.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Uploads -->
+            {% if recent_uploads %}
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h6 class="mb-0">Recent Uploads</h6>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Filename</th>
+                                    <th>Upload Date</th>
+                                    <th>Status</th>
+                                    <th>Entries</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for log in recent_uploads %}
+                                <tr>
+                                    <td>{{ log.original_filename }}</td>
+                                    <td>
+                                        <small class="text-muted">
+                                            {{ log.upload_date.strftime('%Y-%m-%d %H:%M') if log.upload_date else 'N/A' }}
+                                        </small>
+                                    </td>
+                                    <td>
+                                        <span class="badge
+                                            {% if log.status.value == 'COMPLETED' %}bg-success
+                                            {% elif log.status.value == 'PROCESSING' %}bg-warning
+                                            {% elif log.status.value == 'FAILED' %}bg-danger
+                                            {% else %}bg-secondary{% endif %}">
+                                            {{ log.status.value }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <small class="text-muted">{{ log.total_entries or 0 }}</small>
+                                    </td>
+                                    <td>
+                                        <a href="{{ url_for('logs.view', log_id=log.id) }}" class="btn btn-sm btn-outline-primary">
+                                            View
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block js %}
+<script>
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const progressContainer = document.getElementById('progressContainer');
+const progressBar = document.getElementById('progressBar');
+const progressPercent = document.getElementById('progressPercent');
+const fileName = document.getElementById('fileName');
+const uploadStatus = document.getElementById('uploadStatus');
+
+// Drag and drop handlers
+dropZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropZone.classList.add('dragover');
+});
+
+dropZone.addEventListener('dragleave', () => {
+    dropZone.classList.remove('dragover');
+});
+
+dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+    const files = e.dataTransfer.files;
+    if (files.length > 0) {
+        fileInput.files = files;
+        handleFileUpload(files[0]);
+    }
+});
+
+// File input change
+fileInput.addEventListener('change', (e) => {
+    if (e.target.files.length > 0) {
+        handleFileUpload(e.target.files[0]);
+    }
+});
+
+function handleFileUpload(file) {
+    // Validate file size (max 16MB)
+    const maxSize = 16 * 1024 * 1024;
+    if (file.size > maxSize) {
+        alert('File size exceeds 16MB limit');
+        return;
+    }
+
+    // Validate file extension
+    const validExtensions = ['.csv', '.json', '.txt', '.log'];
+    const fileName = file.name.toLowerCase();
+    const isValid = validExtensions.some(ext => fileName.endsWith(ext));
+
+    if (!isValid) {
+        alert('Invalid file format. Please upload CSV, JSON, TXT, or LOG files.');
+        return;
+    }
+
+    // Show progress
+    progressContainer.classList.add('active');
+    document.getElementById('fileName').textContent = file.name;
+
+    // Create FormData and upload
+    const formData = new FormData();
+    formData.append('file', file);
+
+    fetch("{{ url_for('logs.upload') }}", {
+        method: 'POST',
+        body: formData,
+        xhr: () => {
+            const xhr = new XMLHttpRequest();
+            xhr.upload.addEventListener('progress', (e) => {
+                if (e.lengthComputable) {
+                    const percentComplete = (e.loaded / e.total) * 100;
+                    progressBar.style.width = percentComplete + '%';
+                    progressPercent.textContent = Math.round(percentComplete) + '%';
+                }
+            });
+            return xhr;
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            progressBar.classList.remove('progress-bar-striped', 'progress-bar-animated');
+            progressBar.classList.add('bg-success');
+            uploadStatus.textContent = 'Upload complete! Processing...';
+
+            setTimeout(() => {
+                window.location.href = "/logs/" + data.log_file.id;
+            }, 1500);
+        } else {
+            progressBar.classList.add('bg-danger');
+            uploadStatus.textContent = 'Error: ' + data.error;
+        }
+    })
+    .catch(error => {
+        progressBar.classList.add('bg-danger');
+        uploadStatus.textContent = 'Upload failed: ' + error;
+    });
+}
+</script>
+{% endblock %}

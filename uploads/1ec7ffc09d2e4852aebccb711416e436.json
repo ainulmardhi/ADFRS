@@ -1,0 +1,258 @@
+[
+  {
+    "timestamp": "2025-01-15T08:30:22Z",
+    "event_id": "JSON-001",
+    "user": "john.doe",
+    "source_ip": "192.168.1.100",
+    "event_type": "LOGIN",
+    "description": "Successful login"
+  },
+  {
+    "timestamp": "2025-01-15T08:31:45Z",
+    "event_id": "JSON-002",
+    "user": "john.doe",
+    "source_ip": "192.168.1.100",
+    "event_type": "LOGIN_FAILED",
+    "description": "Failed login attempt - incorrect password"
+  },
+  {
+    "timestamp": "2025-01-15T08:32:10Z",
+    "event_id": "JSON-003",
+    "user": "john.doe",
+    "source_ip": "192.168.1.100",
+    "event_type": "LOGIN_FAILED",
+    "description": "Failed login attempt - incorrect password"
+  },
+  {
+    "timestamp": "2025-01-15T08:32:45Z",
+    "event_id": "JSON-004",
+    "user": "john.doe",
+    "source_ip": "192.168.1.100",
+    "event_type": "LOGIN_FAILED",
+    "description": "Failed login attempt - incorrect password"
+  },
+  {
+    "timestamp": "2025-01-15T08:33:15Z",
+    "event_id": "JSON-005",
+    "user": "john.doe",
+    "source_ip": "192.168.1.100",
+    "event_type": "LOGIN_FAILED",
+    "description": "Failed login attempt - incorrect password"
+  },
+  {
+    "timestamp": "2025-01-15T08:33:45Z",
+    "event_id": "JSON-006",
+    "user": "john.doe",
+    "source_ip": "192.168.1.100",
+    "event_type": "LOGIN_FAILED",
+    "description": "Failed login attempt - incorrect password"
+  },
+  {
+    "timestamp": "2025-01-15T09:15:00Z",
+    "event_id": "JSON-007",
+    "user": "alice.smith",
+    "source_ip": "192.168.1.200",
+    "event_type": "PRIVILEGE_ESCALATION",
+    "description": "User granted admin privileges unexpectedly"
+  },
+  {
+    "timestamp": "2025-01-15T10:30:00Z",
+    "event_id": "JSON-008",
+    "user": "bob.wilson",
+    "source_ip": "192.168.1.150",
+    "event_type": "LOGIN",
+    "description": "Login successful"
+  },
+  {
+    "timestamp": "2025-01-15T10:35:00Z",
+    "event_id": "JSON-009",
+    "user": "bob.wilson",
+    "source_ip": "192.168.1.150",
+    "event_type": "FILE_WRITE",
+    "description": "Wrote to /etc/shadow - sensitive file access"
+  },
+  {
+    "timestamp": "2025-01-15T10:40:00Z",
+    "event_id": "JSON-010",
+    "user": "bob.wilson",
+    "source_ip": "192.168.1.150",
+    "event_type": "PRIVILEGE_ESCALATION",
+    "description": "User granted root access without approval"
+  },
+  {
+    "timestamp": "2025-01-15T14:00:00Z",
+    "event_id": "JSON-011",
+    "user": "charlie.brown",
+    "source_ip": "192.168.1.175",
+    "event_type": "LOGIN",
+    "description": "Login successful"
+  },
+  {
+    "timestamp": "2025-01-15T14:05:00Z",
+    "event_id": "JSON-012",
+    "user": "charlie.brown",
+    "source_ip": "192.168.1.175",
+    "event_type": "DATA_TRANSFER",
+    "description": "Downloaded 150MB of data from /var/logs/"
+  },
+  {
+    "timestamp": "2025-01-15T14:10:00Z",
+    "event_id": "JSON-013",
+    "user": "charlie.brown",
+    "source_ip": "192.168.1.175",
+    "event_type": "DATA_TRANSFER",
+    "description": "Downloaded 200MB of customer database - potential exfiltration"
+  },
+  {
+    "timestamp": "2025-01-15T02:30:00Z",
+    "event_id": "JSON-014",
+    "user": "unknown",
+    "source_ip": "45.33.22.11",
+    "event_type": "LOGIN_FAILED",
+    "description": "Failed login attempt from external IP"
+  },
+  {
+    "timestamp": "2025-01-15T02:30:30Z",
+    "event_id": "JSON-015",
+    "user": "unknown",
+    "source_ip": "45.33.22.11",
+    "event_type": "LOGIN_FAILED",
+    "description": "Failed login attempt from external IP"
+  },
+  {
+    "timestamp": "2025-01-15T02:31:00Z",
+    "event_id": "JSON-016",
+    "user": "unknown",
+    "source_ip": "45.33.22.11",
+    "event_type": "LOGIN_FAILED",
+    "description": "Failed login attempt from external IP"
+  },
+  {
+    "timestamp": "2025-01-15T02:31:30Z",
+    "event_id": "JSON-017",
+    "user": "unknown",
+    "source_ip": "45.33.22.11",
+    "event_type": "LOGIN_FAILED",
+    "description": "Failed login attempt from external IP"
+  },
+  {
+    "timestamp": "2025-01-15T02:32:00Z",
+    "event_id": "JSON-018",
+    "user": "unknown",
+    "source_ip": "45.33.22.11",
+    "event_type": "LOGIN_FAILED",
+    "description": "Failed login attempt from external IP"
+  },
+  {
+    "timestamp": "2025-01-15T11:00:00Z",
+    "event_id": "JSON-019",
+    "user": "diana.prince",
+    "source_ip": "192.168.1.120",
+    "event_type": "ACCOUNT_LOCKED",
+    "description": "Account locked due to suspicious activity"
+  },
+  {
+    "timestamp": "2025-01-15T16:45:00Z",
+    "event_id": "JSON-020",
+    "user": "eve.framework",
+    "source_ip": "192.168.1.180",
+    "event_type": "LOGIN",
+    "description": "Login successful"
+  },
+  {
+    "timestamp": "2025-01-15T16:50:00Z",
+    "event_id": "JSON-021",
+    "user": "eve.framework",
+    "source_ip": "192.168.1.180",
+    "event_type": "FILE_DELETE",
+    "description": "Deleted critical system logs - evidence destruction"
+  },
+  {
+    "timestamp": "2025-01-15T03:00:00Z",
+    "event_id": "JSON-022",
+    "user": "henry.pym",
+    "source_ip": "192.168.1.160",
+    "event_type": "LOGIN",
+    "description": "Off-hours login detected - outside business hours"
+  },
+  {
+    "timestamp": "2025-01-15T03:15:00Z",
+    "event_id": "JSON-023",
+    "user": "henry.pym",
+    "source_ip": "192.168.1.160",
+    "event_type": "DATA_TRANSFER",
+    "description": "Uploaded 50MB to external server - suspicious data transfer"
+  },
+  {
+    "timestamp": "2025-01-15T09:00:00Z",
+    "event_id": "JSON-024",
+    "user": "irene.adler",
+    "source_ip": "192.168.1.190",
+    "event_type": "LOGIN",
+    "description": "Login successful"
+  },
+  {
+    "timestamp": "2025-01-15T09:10:00Z",
+    "event_id": "JSON-025",
+    "user": "irene.adler",
+    "source_ip": "192.168.1.190",
+    "event_type": "FILE_ACCESS",
+    "description": "Accessed confidential employee records"
+  },
+  {
+    "timestamp": "2025-01-15T09:20:00Z",
+    "event_id": "JSON-026",
+    "user": "irene.adler",
+    "source_ip": "192.168.1.190",
+    "event_type": "DATA_TRANSFER",
+    "description": "Copied 500MB of HR data - potential data breach"
+  },
+  {
+    "timestamp": "2025-01-15T01:00:00Z",
+    "event_id": "JSON-027",
+    "user": "natasha.romanoff",
+    "source_ip": "45.33.22.11",
+    "event_type": "LOGIN",
+    "description": "Off-hours login from external IP"
+  },
+  {
+    "timestamp": "2025-01-15T01:05:00Z",
+    "event_id": "JSON-028",
+    "user": "natasha.romanoff",
+    "source_ip": "45.33.22.11",
+    "event_type": "FILE_ACCESS",
+    "description": "Accessed restricted database"
+  },
+  {
+    "timestamp": "2025-01-15T01:10:00Z",
+    "event_id": "JSON-029",
+    "user": "natasha.romanoff",
+    "source_ip": "45.33.22.11",
+    "event_type": "DATA_TRANSFER",
+    "description": "Exfiltrated 1GB of classified data"
+  },
+  {
+    "timestamp": "2025-01-15T05:00:00Z",
+    "event_id": "JSON-030",
+    "user": "reed.richards",
+    "source_ip": "192.168.1.195",
+    "event_type": "LOGIN",
+    "description": "Off-hours login detected"
+  },
+  {
+    "timestamp": "2025-01-15T05:15:00Z",
+    "event_id": "JSON-031",
+    "user": "reed.richards",
+    "source_ip": "192.168.1.195",
+    "event_type": "FILE_DELETE",
+    "description": "Deleted research data - sabotage suspected"
+  },
+  {
+    "timestamp": "2025-01-15T05:20:00Z",
+    "event_id": "JSON-032",
+    "user": "reed.richards",
+    "source_ip": "192.168.1.195",
+    "event_type": "DATA_TRANSFER",
+    "description": "Transferred 300GB to unknown destination - massive data exfiltration"
+  }
+]

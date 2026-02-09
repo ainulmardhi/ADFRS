@@ -1,0 +1,196 @@
+{% extends "templates/base.html" %}
+
+{% block title %}ADFRS - Incidents{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <h2 class="h4">Security Incidents</h2>
+            <p class="text-muted">Detected security incidents from log analysis</p>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 class="mb-0">{{ stats.total or 0 }}</h3>
+                    <small class="text-muted">Total Incidents</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 class="mb-0 text-danger">{{ stats.by_severity.high if stats.by_severity else 0 }}</h3>
+                    <small class="text-muted">High Severity</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 class="mb-0 text-warning">{{ stats.by_severity.medium if stats.by_severity else 0 }}</h3>
+                    <small class="text-muted">Medium Severity</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 class="mb-0 text-success">{{ stats.by_severity.low if stats.by_severity else 0 }}</h3>
+                    <small class="text-muted">Low Severity</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Tabs -->
+    <div class="row mb-3">
+        <div class="col">
+            <ul class="nav nav-pills">
+                <li class="nav-item">
+                    <a class="nav-link {{ 'active' if not filters.get('severity') and not filters.get('status') else '' }}"
+                       href="{{ url_for('incidents.list_incidents') }}">
+                        All
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ 'active' if filters.get('severity') == 'HIGH' else '' }}"
+                       href="{{ url_for('incidents.list_incidents', severity='HIGH') }}">
+                        High Severity
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ 'active' if filters.get('status') == 'OPEN' else '' }}"
+                       href="{{ url_for('incidents.list_incidents', status='OPEN') }}">
+                        Open
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ 'active' if filters.get('status') == 'INVESTIGATING' else '' }}"
+                       href="{{ url_for('incidents.list_incidents', status='INVESTIGATING') }}">
+                        Investigating
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ 'active' if filters.get('status') == 'RESOLVED' else '' }}"
+                       href="{{ url_for('incidents.list_incidents', status='RESOLVED') }}">
+                        Resolved
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Incident Type Breakdown -->
+    {% if stats.by_type %}
+    <div class="row mb-4">
+        <div class="col">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0">Incidents by Type</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        {% for type, count in stats.by_type.items() %}
+                        <div class="col-md-4 mb-2">
+                            <span class="badge bg-secondary">{{ type.replace('_', ' ').title() }}</span>
+                            <span class="badge bg-primary">{{ count }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Incidents Table -->
+    <div class="card">
+        <div class="card-body">
+            {% if incidents %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Type</th>
+                            <th>Severity</th>
+                            <th>Status</th>
+                            <th>Detected</th>
+                            <th>Affected Users</th>
+                            <th>Description</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for incident in incidents %}
+                        <tr>
+                            <td>
+                                <a href="{{ url_for('incidents.view', incident_id=incident.id) }}">
+                                    {{ incident.incident_type.replace('_', ' ').title() }}
+                                </a>
+                            </td>
+                            <td>
+                                <span class="badge severity-{{ incident.severity.value.lower() }}">
+                                    {{ incident.severity.value }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge status-{{ incident.status.value.lower() }}">
+                                    {{ incident.status.value }}
+                                </span>
+                            </td>
+                            <td>
+                                <small class="text-muted">
+                                    {{ incident.created_at.strftime('%Y-%m-%d %H:%M') if incident.created_at else 'N/A' }}
+                                </small>
+                            </td>
+                            <td>
+                                {% if incident.affected_users %}
+                                    <small class="text-muted">
+                                        {{ incident.affected_users[:3]|join(', ') }}
+                                        {% if incident.affected_users|length > 3 %}
+                                            (+{{ incident.affected_users|length - 3 }})
+                                        {% endif %}
+                                    </small>
+                                {% else %}
+                                    <small class="text-muted">-</small>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <small class="text-muted">{{ incident.description[:80] }}...</small>
+                            </td>
+                            <td>
+                                <a href="{{ url_for('incidents.view', incident_id=incident.id) }}" class="btn btn-sm btn-outline-primary">
+                                    View
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-shield-check display-4 text-muted"></i>
+                <p class="text-muted mt-3">No security incidents detected</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block css %}
+<style>
+.severity-high { background-color: #dc3545; }
+.severity-medium { background-color: #ffc107; color: #000; }
+.severity-low { background-color: #28a745; }
+.status-open { background-color: #dc3545; }
+.status-investigating { background-color: #ffc107; color: #000; }
+.status-resolved { background-color: #28a745; }
+</style>
+{% endblock %}

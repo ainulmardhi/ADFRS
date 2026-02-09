@@ -1,0 +1,305 @@
+{% extends "templates/base.html" %}
+
+{% block title %}ADFRS - Dashboard{% endblock %}
+
+{% block css %}
+<style>
+    .stat-card {
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        transition: transform 0.2s;
+    }
+    .stat-card:hover {
+        transform: translateY(-5px);
+    }
+    .stat-icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+    }
+    .severity-high { background-color: #dc3545; }
+    .severity-medium { background-color: #ffc107; }
+    .severity-low { background-color: #28a745; }
+    .severity-info { background-color: #17a2b8; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <h2 class="h4">Forensic Analysis Dashboard</h2>
+            <p class="text-muted">Security incident detection and reporting</p>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card stat-card h-100">
+                <div class="card-body d-flex align-items-center">
+                    <div class="stat-icon severity-info me-3">
+                        <i class="bi bi-file-earmark-text text-white"></i>
+                    </div>
+                    <div>
+                        <h3 class="mb-0" id="total-logs">{{ stats.total_logs or 0 }}</h3>
+                        <small class="text-muted">Total Logs</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card h-100">
+                <div class="card-body d-flex align-items-center">
+                    <div class="stat-icon severity-high me-3">
+                        <i class="bi bi-exclamation-triangle text-white"></i>
+                    </div>
+                    <div>
+                        <h3 class="mb-0" id="total-incidents">{{ stats.total_incidents or 0 }}</h3>
+                        <small class="text-muted">Incidents Detected</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card h-100">
+                <div class="card-body d-flex align-items-center">
+                    <div class="stat-icon severity-medium me-3">
+                        <i class="bi bi-file-earmark-pdf text-white"></i>
+                    </div>
+                    <div>
+                        <h3 class="mb-0" id="total-reports">{{ stats.total_reports or 0 }}</h3>
+                        <small class="text-muted">Reports Generated</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card h-100">
+                <div class="card-body d-flex align-items-center">
+                    <div class="stat-icon severity-high me-3">
+                        <i class="bi bi-fire text-white"></i>
+                    </div>
+                    <div>
+                        <h3 class="mb-0" id="critical-incidents">{{ stats.high_severity_incidents or 0 }}</h3>
+                        <small class="text-muted">Critical Severity</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Severity Distribution</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="severityChart" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Incident Timeline</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="timelineChart" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Incidents and Logs -->
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Recent Incidents</h5>
+                    <a href="{{ url_for('incidents.list_incidents') }}" class="btn btn-sm btn-primary">View All</a>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Type</th>
+                                    <th>Severity</th>
+                                    <th>Time</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recent-incidents">
+                                {% if recent_incidents %}
+                                    {% for incident in recent_incidents %}
+                                    <tr>
+                                        <td>
+                                            <a href="{{ url_for('incidents.view', incident_id=incident.id) }}">
+                                                {{ incident.incident_type.replace('_', ' ').title() }}
+                                            </a>
+                                        </td>
+                                        <td>
+                                            <span class="badge severity-{{ incident.severity.value.lower() }}">
+                                                {{ incident.severity.value }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <small class="text-muted">
+                                                {{ incident.created_at.strftime('%Y-%m-%d %H:%M') if incident.created_at else 'N/A' }}
+                                            </small>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr>
+                                        <td colspan="3" class="text-center text-muted">No incidents detected</td>
+                                    </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Recent Log Files</h5>
+                    <a href="{{ url_for('logs.list_logs') }}" class="btn btn-sm btn-primary">View All</a>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Filename</th>
+                                    <th>Status</th>
+                                    <th>Entries</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recent-logs">
+                                {% if recent_logs %}
+                                    {% for log in recent_logs %}
+                                    <tr>
+                                        <td>
+                                            <a href="{{ url_for('logs.view', log_id=log.id) }}">
+                                                {{ log.original_filename }}
+                                            </a>
+                                        </td>
+                                        <td>
+                                            <span class="badge status-{{ log.status.value.lower() }}">
+                                                {{ log.status.value }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <small class="text-muted">{{ log.total_entries or 0 }}</small>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr>
+                                        <td colspan="3" class="text-center text-muted">No log files uploaded</td>
+                                    </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row mt-4">
+        <div class="col">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title mb-3">Quick Actions</h5>
+                    <div class="d-flex gap-2">
+                        <a href="{{ url_for('logs.upload') }}" class="btn btn-primary">
+                            <i class="bi bi-upload"></i> Upload Log File
+                        </a>
+                        <a href="{{ url_for('incidents.list_incidents') }}" class="btn btn-outline-danger">
+                            <i class="bi bi-exclamation-circle"></i> View Incidents
+                        </a>
+                        <a href="{{ url_for('reports.list_reports') }}" class="btn btn-outline-primary">
+                            <i class="bi bi-file-earmark-pdf"></i> View Reports
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Severity Distribution Chart
+const severityCtx = document.getElementById('severityChart').getContext('2d');
+new Chart(severityCtx, {
+    type: 'pie',
+    data: {
+        labels: ['High', 'Medium', 'Low'],
+        datasets: [{
+            data: [
+                {{ stats.by_severity.high if stats.by_severity else 0 }},
+                {{ stats.by_severity.medium if stats.by_severity else 0 }},
+                {{ stats.by_severity.low if stats.by_severity else 0 }}
+            ],
+            backgroundColor: ['#dc3545', '#ffc107', '#28a745']
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom'
+            }
+        }
+    }
+});
+
+// Incident Timeline Chart
+const timelineCtx = document.getElementById('timelineChart').getContext('2d');
+new Chart(timelineCtx, {
+    type: 'line',
+    data: {
+        labels: {{ timeline_labels | default('[]') | safe }},
+        datasets: [{
+            label: 'Incidents',
+            data: {{ timeline_data | default('[]') | safe }},
+            borderColor: '#dc3545',
+            backgroundColor: 'rgba(220, 53, 69, 0.1)',
+            fill: true,
+            tension: 0.4
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    stepSize: 1
+                }
+            }
+        },
+        plugins: {
+            legend: {
+                display: false
+            }
+        }
+    }
+});
+</script>
+{% endblock %}

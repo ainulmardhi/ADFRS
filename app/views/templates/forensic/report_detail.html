@@ -1,0 +1,308 @@
+{% extends "templates/base.html" %}
+
+{% block title %}ADFRS - Report #{{ report.id }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('reports.list_reports') }}">Reports</a></li>
+                    <li class="breadcrumb-item active">Report #{{ report.id }}</li>
+                </ol>
+            </nav>
+            <h2 class="h4">
+                Forensic Report
+                <span class="badge bg-secondary ms-2">{{ report.report_type.value }}</span>
+            </h2>
+            <p class="text-muted">
+                Generated on {{ report.created_at.strftime('%Y-%m-%d at %H:%M') if report.created_at else 'N/A' }}
+            </p>
+        </div>
+        <div class="col-auto">
+            <div class="btn-group" role="group">
+                <a href="{{ url_for('reports.download', report_id=report.id) }}" class="btn btn-primary">
+                    <i class="bi bi-download"></i> Download
+                </a>
+                <button type="button" class="btn btn-outline-success" onclick="verifyReport()">
+                    <i class="bi bi-shield-check"></i> Verify
+                </button>
+                {% if log_file %}
+                <a href="{{ url_for('logs.view', log_id=log_file.id) }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-file-earmark-text"></i> View Log File
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Report Information -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0">Report Information</h6>
+                </div>
+                <div class="card-body">
+                    <table class="table table-sm table-borderless">
+                        <tr>
+                            <th width="40%">Report ID:</th>
+                            <td>#{{ report.id }}</td>
+                        </tr>
+                        <tr>
+                            <th>Type:</th>
+                            <td>
+                                <span class="badge bg-secondary">{{ report.report_type.value }}</span>
+                                <small class="text-muted ms-2">
+                                    {% if report.report_type.value == 'FULL' %}
+                                        Complete NIST SP 800-61 compliant report
+                                    {% elif report.report_type.value == 'MANAGEMENT' %}
+                                        Executive summary for stakeholders
+                                    {% else %}
+                                        Technical analysis for security teams
+                                    {% endif %}
+                                </small>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Format:</th>
+                            <td>
+                                {% if report.file_path.endswith('.pdf') %}
+                                    <i class="bi bi-file-earmark-pdf text-danger"></i> PDF
+                                {% else %}
+                                    <i class="bi bi-file-earmark-word text-primary"></i> DOCX
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Created:</th>
+                            <td>
+                                {{ report.created_at.strftime('%Y-%m-%d %H:%M:%S') if report.created_at else 'N/A' }}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Sanitized:</th>
+                            <td>
+                                {% if report.is_sanitized %}
+                                    <span class="badge bg-success">Yes</span>
+                                    <small class="text-muted ms-2">(PII redacted for PDPA compliance)</small>
+                                {% else %}
+                                    <span class="badge bg-secondary">No</span>
+                                    <small class="text-muted ms-2">(Contains original data)</small>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0">Content Summary</h6>
+                </div>
+                <div class="card-body">
+                    <table class="table table-sm table-borderless">
+                        <tr>
+                            <th width="40%">Incidents Included:</th>
+                            <td>
+                                <span class="badge bg-info">{{ report.incident_count or 0 }}</span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Log Entries Analyzed:</th>
+                            <td>{{ report.log_entries_count or 0 }}</td>
+                        </tr>
+                        <tr>
+                            <th>Source Log File:</th>
+                            <td>
+                                {% if log_file %}
+                                    <a href="{{ url_for('logs.view', log_id=log_file.id) }}">
+                                        {{ log_file.original_filename }}
+                                    </a>
+                                {% else %}
+                                    <span class="text-muted">Not available</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Integrity Card -->
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h6 class="mb-0">File Integrity</h6>
+                </div>
+                <div class="card-body">
+                    <p class="small text-muted mb-2">SHA-256 Hash:</p>
+                    <code class="d-block p-2 bg-light border rounded">
+                        {{ report.file_hash }}
+                    </code>
+                    <p class="small text-muted mt-2 mb-0">
+                        Use this hash to verify the report hasn't been modified.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Report Structure -->
+    <div class="row mb-4">
+        <div class="col">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0">Report Structure (NIST SP 800-61)</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        {% if report.report_type.value in ['FULL', 'MANAGEMENT'] %}
+                        <div class="col-md-6 mb-3">
+                            <h6><i class="bi bi-file-earmark-text text-primary"></i> Executive Summary</h6>
+                            <p class="small text-muted">High-level overview of findings for management and stakeholders.</p>
+                        </div>
+                        {% endif %}
+
+                        {% if report.report_type.value in ['FULL', 'TECHNICAL'] %}
+                        <div class="col-md-6 mb-3">
+                            <h6><i class="bi bi-diagram-3 text-info"></i> Incident Overview</h6>
+                            <p class="small text-muted">Summary of all detected incidents with severity distribution.</p>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <h6><i class="bi bi-search text-warning"></i> Detailed Analysis</h6>
+                            <p class="small text-muted">In-depth analysis of each incident with timeline and affected users.</p>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <h6><i class="bi bi-clock-history text-secondary"></i> Timeline Analysis</h6>
+                            <p class="small text-muted">Chronological view of security events and incident progression.</p>
+                        </div>
+                        {% endif %}
+
+                        {% if report.report_type.value == 'FULL' %}
+                        <div class="col-md-6 mb-3">
+                            <h6><i class="bi bi-shield-check text-success"></i> Evidence Verification</h6>
+                            <p class="small text-muted">File hashes and integrity verification for chain of custody.</p>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <h6><i class="bi bi-lightbulb text-warning"></i> Recommendations</h6>
+                            <p class="small text-muted">Actionable security recommendations based on findings.</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- NIST Compliance Notice -->
+    <div class="row mb-4">
+        <div class="col">
+            <div class="card border-info">
+                <div class="card-header bg-info text-white">
+                    <h6 class="mb-0"><i class="bi bi-info-circle"></i> NIST SP 800-61 Compliance</h6>
+                </div>
+                <div class="card-body">
+                    <p class="mb-0">
+                        This report follows the structure recommended by
+                        <strong>NIST Special Publication 800-61 (Computer Security Incident Handling Guide)</strong>,
+                        providing a standardized approach to incident reporting that includes:
+                    </p>
+                    <ul class="mb-0 mt-2">
+                        <li>Executive summary for management awareness</li>
+                        <li>Detailed technical findings for analysis</li>
+                        <li>Timeline reconstruction for incident understanding</li>
+                        <li>Evidence verification for forensic chain of custody</li>
+                        <li>Actionable recommendations for incident response</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PDPA Compliance Notice -->
+    {% if report.is_sanitized %}
+    <div class="row">
+        <div class="col">
+            <div class="card border-success">
+                <div class="card-header bg-success text-white">
+                    <h6 class="mb-0"><i class="bi bi-shield-check"></i> PDPA 2010 Compliance</h6>
+                </div>
+                <div class="card-body">
+                    <p class="mb-0">
+                        This report has been <strong>sanitized</strong> in accordance with
+                        <strong>Personal Data Protection Act 2010 (PDPA)</strong> requirements.
+                        The following personally identifiable information (PII) has been redacted:
+                    </p>
+                    <ul class="mb-0 mt-2">
+                        <li>Email addresses (partially masked)</li>
+                        <li>Phone numbers (partially masked)</li>
+                        <li>IC numbers (fully masked)</li>
+                        <li>IP addresses (partially masked)</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block js %}
+<script>
+function verifyReport() {
+    fetch(`/reports/{{ report.id }}/verify`, {
+        method: 'GET',
+        headers: {
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            const verification = data.verification;
+            const status = verification.is_valid;
+            const statusText = status ? '✓ Valid' : '✗ Invalid';
+            const statusClass = status ? 'success' : 'danger';
+
+            const message = `
+                <div class="alert alert-${statusClass}">
+                    <h5>Integrity Check: ${statusText}</h5>
+                    <p class="mb-1"><strong>Expected Hash:</strong></p>
+                    <code class="d-block p-2 bg-light border rounded mb-2">${verification.expected_hash}</code>
+                    <p class="mb-0"><small>Verified at: ${verification.verified_at}</small></p>
+                </div>
+            `;
+
+            // Create modal for result
+            const modal = document.createElement('div');
+            modal.className = 'modal fade';
+            modal.innerHTML = `
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Report Verification</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">${message}</div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+            const bsModal = new bootstrap.Modal(modal);
+            bsModal.show();
+            modal.addEventListener('hidden.bs.modal', () => {
+                document.body.removeChild(modal);
+            });
+        } else {
+            alert('Error: ' + data.error);
+        }
+    })
+    .catch(error => alert('Error: ' + error));
+}
+</script>
+{% endblock %}

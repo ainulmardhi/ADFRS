@@ -1,0 +1,218 @@
+{% extends "templates/base.html" %}
+
+{% block title %}ADFRS - Log Files{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <h2 class="h4">Log Files</h2>
+            <p class="text-muted">Manage and analyze uploaded log files</p>
+        </div>
+        <div class="col-auto">
+            <a href="{{ url_for('logs.upload') }}" class="btn btn-primary">
+                <i class="bi bi-upload"></i> Upload Log
+            </a>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 class="mb-0">{{ stats.total_logs or 0 }}</h3>
+                    <small class="text-muted">Total Logs</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 class="mb-0">{{ stats.completed_logs or 0 }}</h3>
+                    <small class="text-muted">Processed</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 class="mb-0">{{ stats.total_incidents or 0 }}</h3>
+                    <small class="text-muted">Incidents Found</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 class="mb-0">{{ stats.total_reports or 0 }}</h3>
+                    <small class="text-muted">Reports Generated</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Tabs -->
+    <ul class="nav nav-tabs mb-3">
+        <li class="nav-item">
+            <a class="nav-link {{ 'active' if not current_status else '' }}" href="{{ url_for('logs.list_logs') }}">
+                All
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {{ 'active' if current_status == 'COMPLETED' else '' }}" href="{{ url_for('logs.list_logs', status='COMPLETED') }}">
+                Completed
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {{ 'active' if current_status == 'PROCESSING' else '' }}" href="{{ url_for('logs.list_logs', status='PROCESSING') }}">
+                Processing
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {{ 'active' if current_status == 'PENDING' else '' }}" href="{{ url_for('logs.list_logs', status='PENDING') }}">
+                Pending
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {{ 'active' if current_status == 'FAILED' else '' }}" href="{{ url_for('logs.list_logs', status='FAILED') }}">
+                Failed
+            </a>
+        </li>
+    </ul>
+
+    <!-- Log Files Table -->
+    <div class="card">
+        <div class="card-body">
+            {% if log_files %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Filename</th>
+                            <th>Upload Date</th>
+                            <th>Status</th>
+                            <th>Entries</th>
+                            <th>Incidents</th>
+                            <th>Size</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in log_files %}
+                        <tr>
+                            <td>
+                                <a href="{{ url_for('logs.view', log_id=log.id) }}">
+                                    {{ log.original_filename }}
+                                </a>
+                                <br>
+                                <small class="text-muted">Hash: {{ log.file_hash[:16] }}...</small>
+                            </td>
+                            <td>
+                                <small>
+                                    {{ log.upload_date.strftime('%Y-%m-%d %H:%M') if log.upload_date else 'N/A' }}
+                                </small>
+                            </td>
+                            <td>
+                                <span class="badge
+                                    {% if log.status.value == 'COMPLETED' %}bg-success
+                                    {% elif log.status.value == 'PROCESSING' %}bg-warning
+                                    {% elif log.status.value == 'FAILED' %}bg-danger
+                                    {% else %}bg-secondary{% endif %}">
+                                    {{ log.status.value }}
+                                </span>
+                            </td>
+                            <td>{{ log.total_entries or 0 }}</td>
+                            <td>
+                                {% set incident_count = log.incidents|length %}
+                                <span class="badge {% if incident_count > 0 %}bg-danger{% else %}bg-secondary{% endif %}">
+                                    {{ incident_count }}
+                                </span>
+                            </td>
+                            <td>
+                                <small class="text-muted">
+                                    {% if log.file_size %}
+                                        {{ (log.file_size / 1024)|round(1) }} KB
+                                    {% else %}
+                                        N/A
+                                    {% endif %}
+                                </small>
+                            </td>
+                            <td>
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <a href="{{ url_for('logs.view', log_id=log.id) }}" class="btn btn-outline-primary" title="View">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    {% if log.status.value == 'COMPLETED' %}
+                                    <button type="button" class="btn btn-outline-success" title="Analyze" onclick="analyzeLog({{ log.id }})">
+                                        <i class="bi bi-search"></i>
+                                    </button>
+                                    {% endif %}
+                                    <button type="button" class="btn btn-outline-danger" title="Delete" onclick="deleteLog({{ log.id }})">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-inbox display-4 text-muted"></i>
+                <p class="text-muted mt-3">No log files found</p>
+                <a href="{{ url_for('logs.upload') }}" class="btn btn-primary">
+                    <i class="bi bi-upload"></i> Upload Your First Log
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block js %}
+<script>
+function analyzeLog(logId) {
+    if (confirm('Run incident detection on this log file?')) {
+        fetch(`/logs/${logId}/analyze`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert(data.message);
+                location.reload();
+            } else {
+                alert('Error: ' + data.error);
+            }
+        })
+        .catch(error => alert('Error: ' + error));
+    }
+}
+
+function deleteLog(logId) {
+    if (confirm('Are you sure you want to delete this log file? This action cannot be undone.')) {
+        fetch(`/logs/${logId}`, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Error: ' + data.error);
+            }
+        })
+        .catch(error => alert('Error: ' + error));
+    }
+}
+</script>
+{% endblock %}

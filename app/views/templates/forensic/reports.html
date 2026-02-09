@@ -1,0 +1,270 @@
+{% extends "templates/base.html" %}
+
+{% block title %}ADFRS - Reports{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <h2 class="h4">Forensic Reports</h2>
+            <p class="text-muted">Generated forensic analysis reports</p>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 class="mb-0">{{ stats.total or 0 }}</h3>
+                    <small class="text-muted">Total Reports</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 class="mb-0 text-danger">
+                        <i class="bi bi-file-earmark-pdf"></i>
+                        {{ stats.by_format.pdf if stats.by_format else 0 }}
+                    </h3>
+                    <small class="text-muted">PDF Reports</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 class="mb-0 text-primary">
+                        <i class="bi bi-file-earmark-word"></i>
+                        {{ stats.by_format.docx if stats.by_format else 0 }}
+                    </h3>
+                    <small class="text-muted">DOCX Reports</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 class="mb-0 text-success">{{ stats.sanitized or 0 }}</h3>
+                    <small class="text-muted">Sanitized (PII Redacted)</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Tabs -->
+    <div class="row mb-3">
+        <div class="col">
+            <ul class="nav nav-pills">
+                <li class="nav-item">
+                    <a class="nav-link {{ 'active' if not filters.get('report_type') else '' }}"
+                       href="{{ url_for('reports.list_reports') }}">
+                        All Types
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ 'active' if filters.get('report_type') == 'FULL' else '' }}"
+                       href="{{ url_for('reports.list_reports', report_type='FULL') }}">
+                        Full Reports
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ 'active' if filters.get('report_type') == 'MANAGEMENT' else '' }}"
+                       href="{{ url_for('reports.list_reports', report_type='MANAGEMENT') }}">
+                        Management
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ 'active' if filters.get('report_type') == 'TECHNICAL' else '' }}"
+                       href="{{ url_for('reports.list_reports', report_type='TECHNICAL') }}">
+                        Technical
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ 'active' if filters.get('is_sanitized') == 'True' else '' }}"
+                       href="{{ url_for('reports.list_reports', is_sanitized='True') }}">
+                        Sanitized Only
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Reports Table -->
+    <div class="card">
+        <div class="card-body">
+            {% if reports %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Type</th>
+                            <th>Format</th>
+                            <th>Log File</th>
+                            <th>Created</th>
+                            <th>Incidents</th>
+                            <th>Entries</th>
+                            <th>Sanitized</th>
+                            <th>File Hash</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for report in reports %}
+                        <tr>
+                            <td>
+                                <span class="badge bg-secondary">{{ report.report_type.value }}</span>
+                            </td>
+                            <td>
+                                {% if report.file_path.endswith('.pdf') %}
+                                    <i class="bi bi-file-earmark-pdf text-danger"></i> PDF
+                                {% else %}
+                                    <i class="bi bi-file-earmark-word text-primary"></i> DOCX
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="{{ url_for('logs.view', log_id=report.log_file_id) }}">
+                                    Log File #{{ report.log_file_id }}
+                                </a>
+                            </td>
+                            <td>
+                                <small class="text-muted">
+                                    {{ report.created_at.strftime('%Y-%m-%d %H:%M') if report.created_at else 'N/A' }}
+                                </small>
+                            </td>
+                            <td>
+                                <span class="badge bg-info">{{ report.incident_count or 0 }}</span>
+                            </td>
+                            <td>
+                                <small class="text-muted">{{ report.log_entries_count or 0 }}</small>
+                            </td>
+                            <td>
+                                {% if report.is_sanitized %}
+                                    <span class="badge bg-success">Yes</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">No</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <code class="small">{{ report.file_hash[:12] }}...</code>
+                            </td>
+                            <td>
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <a href="{{ url_for('reports.download', report_id=report.id) }}" class="btn btn-outline-primary" title="Download">
+                                        <i class="bi bi-download"></i>
+                                    </a>
+                                    <a href="{{ url_for('reports.view', report_id=report.id) }}" class="btn btn-outline-secondary" title="Details">
+                                        <i class="bi bi-info-circle"></i>
+                                    </a>
+                                    <button type="button" class="btn btn-outline-success" title="Verify" onclick="verifyReport({{ report.id }})">
+                                        <i class="bi bi-shield-check"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-outline-danger" title="Delete" onclick="deleteReport({{ report.id }})">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-file-earmark-text display-4 text-muted"></i>
+                <p class="text-muted mt-3">No reports generated yet</p>
+                <p class="text-muted">
+                    Upload and analyze log files to generate forensic reports.
+                    <a href="{{ url_for('logs.upload') }}">Upload a log file</a> to get started.
+                </p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Report Type Information -->
+    <div class="row mt-4">
+        <div class="col">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0">About Report Types</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <h6>Full Report</h6>
+                            <p class="small text-muted">
+                                Complete forensic report including executive summary,
+                                detailed incident analysis, timeline, evidence verification,
+                                and recommendations. Follows NIST SP 800-61 guidelines.
+                            </p>
+                        </div>
+                        <div class="col-md-4">
+                            <h6>Management Summary</h6>
+                            <p class="small text-muted">
+                                High-level overview for stakeholders focusing on
+                                business impact, severity summary, and actionable
+                                recommendations without technical details.
+                            </p>
+                        </div>
+                        <div class="col-md-4">
+                            <h6>Technical Analysis</h6>
+                            <p class="small text-muted">
+                                Detailed technical analysis for security analysts
+                                including raw incident data, timeline reconstruction,
+                                evidence hashes, and technical findings.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block js %}
+<script>
+function verifyReport(reportId) {
+    fetch(`/reports/${reportId}/verify`, {
+        method: 'GET',
+        headers: {
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            const verification = data.verification;
+            const status = verification.is_valid ? 'Valid' : 'Invalid';
+            const message = `Report Integrity Check:\n\nStatus: ${status}\nExpected Hash: ${verification.expected_hash}\nVerified at: ${verification.verified_at}`;
+            alert(message);
+        } else {
+            alert('Error: ' + data.error);
+        }
+    })
+    .catch(error => alert('Error: ' + error));
+}
+
+function deleteReport(reportId) {
+    if (confirm('Are you sure you want to delete this report? This action cannot be undone.')) {
+        fetch(`/reports/${reportId}`, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Error: ' + data.error);
+            }
+        })
+        .catch(error => alert('Error: ' + error));
+    }
+}
+</script>
+{% endblock %}
